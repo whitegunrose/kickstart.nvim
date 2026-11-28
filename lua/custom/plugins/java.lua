@@ -22,10 +22,11 @@ return {
   config = function()
     local mason = vim.fn.stdpath 'data' .. '/mason'
 
-    -- The debug adapter jar(s) Mason installed for java-debug-adapter
-    local bundles = vim.fn.glob(mason .. '/packages/java-debug-adapter/extension/server/com.microsoft.java.debug.plugin-*.jar', true, true)
-
     local function start_jdtls()
+      -- The debug adapter jar(s) Mason installed for java-debug-adapter.
+      -- Looked up on every start (not once at load) so a jar installed mid-session is picked up.
+      local bundles = vim.fn.glob(mason .. '/packages/java-debug-adapter/extension/server/com.microsoft.java.debug.plugin-*.jar', true, true)
+
       local root_dir = vim.fs.root(0, { 'gradlew', 'mvnw', 'pom.xml', 'build.gradle', 'build.gradle.kts', '.git' }) or vim.fn.getcwd()
 
       -- jdtls keeps an index per project; store it outside the project folder

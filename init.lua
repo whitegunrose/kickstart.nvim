@@ -677,6 +677,12 @@ require('lazy').setup({
         -- You can add other tools here that you want Mason to install
         'markdownlint', -- used by lua/kickstart/plugins/lint.lua
         'jdtls', -- Java language server, started by nvim-jdtls (lua/custom/plugins/java.lua)
+        -- Debug adapters. Installed here (at startup) rather than only by mason-nvim-dap
+        -- (which runs when nvim-dap lazy-loads) so java-debug-adapter's jar already
+        -- exists the first time jdtls starts.
+        'java-debug-adapter',
+        'delve',
+        'codelldb',
       })
 
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
@@ -828,6 +834,7 @@ require('lazy').setup({
     -- To preview other installed colorschemes, use `:Telescope colorscheme`.
     'nyoom-engineering/oxocarbon.nvim',
     lazy = false, -- load at startup, not on demand
+    build = false, -- oxocarbon ships a rockspec; skip lazy.nvim's luarocks build (it fails without luarocks)
     priority = 1000, -- load before all other plugins so they pick up its colors
     config = function()
       vim.o.background = 'dark' -- oxocarbon has a 'dark' and a 'light' variant
@@ -924,7 +931,7 @@ require('lazy').setup({
         local has_indent_query = vim.treesitter.query.get(language, 'indents') ~= nil
 
         -- enables treesitter based indentation
-        if has_indent_query then vim.bo[buf].indentexpr ="v:lua.require'nvim-treesitter'.indentexpr()" end
+        if has_indent_query then vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" end
       end
 
       local available_parsers = require('nvim-treesitter').get_available()

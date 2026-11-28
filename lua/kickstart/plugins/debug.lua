@@ -2,9 +2,9 @@
 --
 -- Shows how to use the DAP plugin to debug your code.
 --
--- Primarily focused on configuring the debugger for Go, but can
--- be extended to other languages as well. That's why it's called
--- kickstart.nvim and not kitchen-sink.nvim ;)
+-- Configured for Go (via delve) and ARM64 Assembly on macOS (via codelldb/lldb).
+-- Provides MARS-like register and variable panels via nvim-dap-ui,
+-- and inline virtual text showing values as you step through instructions.
 
 ---@module 'lazy'
 ---@type LazySpec
@@ -13,7 +13,7 @@ return {
   'mfussenegger/nvim-dap',
   -- NOTE: And you can specify dependencies as well
   dependencies = {
-    -- Creates a beautiful debugger UI
+    -- Creates a beautiful debugger UI (registers, variables, call stack, watches)
     'rcarriga/nvim-dap-ui',
 
     -- Required dependency for nvim-dap-ui
@@ -22,6 +22,9 @@ return {
     -- Installs the debug adapters for you
     'mason-org/mason.nvim',
     'jay-babu/mason-nvim-dap.nvim',
+
+    -- Shows register/variable values as inline virtual text while stepping
+    'theHamsta/nvim-dap-virtual-text',
 
     -- Add your own debuggers here
     'leoluz/nvim-dap-go',
@@ -36,6 +39,15 @@ return {
     { '<leader>B', function() require('dap').set_breakpoint(vim.fn.input 'Breakpoint condition: ') end, desc = 'Debug: Set Breakpoint' },
     -- Toggle to see last session result. Without this, you can't see session output in case of unhandled exception.
     { '<F7>', function() require('dapui').toggle() end, desc = 'Debug: See last session result.' },
+
+    -- ARM Assembly / <leader>d keymaps (visible in which-key under [D]ebug group)
+    { '<leader>dc', function() require('dap').continue() end, desc = '[D]ebug: [C]ontinue' },
+    { '<leader>do', function() require('dap').step_over() end, desc = '[D]ebug: Step [O]ver' },
+    { '<leader>di', function() require('dap').step_into() end, desc = '[D]ebug: Step [I]nto' },
+    { '<leader>dO', function() require('dap').step_out() end, desc = '[D]ebug: Step [O]ut' },
+    { '<leader>db', function() require('dap').toggle_breakpoint() end, desc = '[D]ebug: Toggle [B]reakpoint' },
+    { '<leader>dr', function() require('dap').repl.open() end, desc = '[D]ebug: Open [R]EPL (lldb console)' },
+    { '<leader>du', function() require('dapui').toggle() end, desc = '[D]ebug: Toggle [U]I' },
   },
   config = function()
     local dap = require 'dap'
@@ -50,11 +62,38 @@ return {
       -- see mason-nvim-dap README for more information
       handlers = {},
 
-      -- You'll need to check that you have the required things installed
-      -- online, please don't ask me how to install them :)
+      -- Ensure both the Go debugger and codelldb (for ARM assembly) are installed.
+      -- codelldb is a DAP server built on top of lldb, which ships with your
+      -- Xcode Command Line Tools on macOS — no extra install needed beyond Mason.
       ensure_installed = {
-        -- Update this to ensure that you have the debuggers for the langs you want
-        'delve',
+        'delve', -- Go debugger
+        'codelldb', -- ARM64 / C / C++ debugger via lldb (auto-installed by Mason)
+        'java-debug-adapter', -- Java debugger and works alongside jdtls
+      },
+    }
+
+    -- ARM64 Assembly debug adapter (uses codelldb installed above via Mason)
+    dap.adapters.lldb = {
+      type = 'server',
+      port = '${port}',
+      executable = {
+        command = vim.fn.stdpath 'data' .. '/mason/bin/codelldb',
+        args = { '--port', '${port}' },
+      },
+    }
+
+    -- ARM Assembly debug configuration
+    -- Run `make` first to build your binary with debug symbols (-g flag).
+    -- `stopOnEntry = true` makes the debugger pause on the very first
+    -- instruction, just like MARS does when you click "Assemble".
+    dap.configurations.asm = {
+      {
+        name = 'Debug ARM Assembly (macOS M1)',
+        type = 'lldb',
+        request = 'launch',
+        program = function() return vim.fn.input('Path to executable: ', vim.fn.getcwd() .. '/', 'file') end,
+        cwd = '${workspaceFolder}',
+        stopOnEntry = true,
       },
     }
 
@@ -82,11 +121,16 @@ return {
       },
     }
 
+    -- Show register/variable values as inline virtual text next to each line.
+    -- This is the equivalent of MARS's "Run I/O" and register display updating
+    -- in real time as you step through instructions.
+    require('nvim-dap-virtual-text').setup()
+
     -- Change breakpoint icons
     -- vim.api.nvim_set_hl(0, 'DapBreak', { fg = '#e51400' })
     -- vim.api.nvim_set_hl(0, 'DapStop', { fg = '#ffcc00' })
     -- local breakpoint_icons = vim.g.have_nerd_font
-    --     and { Breakpoint = '', BreakpointCondition = '', BreakpointRejected = '', LogPoint = '', Stopped = '' }
+    --     and { Breakpoint = '', BreakpointCondition = '', BreakpointRejected = '', LogPoint = '', Stopped = '' }
     --   or { Breakpoint = '●', BreakpointCondition = '⊜', BreakpointRejected = '⊘', LogPoint = '◆', Stopped = '⭔' }
     -- for type, icon in pairs(breakpoint_icons) do
     --   local tp = 'Dap' .. type

@@ -219,6 +219,67 @@ require('lazy').setup({
   -- Here is a more advanced example where we pass configuration
   -- options to `gitsigns.nvim`.
   --
+  --
+  --
+  -- LAZYGIT
+  {
+    'kdheepak/lazygit.nvim',
+    lazy = true,
+    cmd = {
+      'LazyGit',
+      'LazyGitConfig',
+      'LazyGitCurrentFile',
+      'LazyGitFilter',
+      'LazyGitFilterCurrentFile',
+    },
+    -- optional for floating window border decoration
+    dependencies = {
+      'nvim-lua/plenary.nvim',
+    },
+    -- setting the keybinding for LazyGit with 'keys' is recommended in
+    -- order to load the plugin when the command is run for the first time
+    keys = {
+      { '<leader>lg', '<cmd>LazyGit<cr>', desc = 'LazyGit' },
+    },
+  },
+
+  -- -- GH-DASH PLUGIN
+  -- {
+  --   'johnseth97/gh-dash.nvim',
+  --   keys = {
+  --     { '<leader>gd', function() require('gh_dash').toggle() end, desc = 'Toggle gh-dash' },
+  --   },
+  --   opts = {},
+  -- },
+
+  -- CSV VIEW PLUGIN
+  {
+    'hat0uma/csvview.nvim',
+    ---@module "csvview"
+    ---@type CsvView.Options
+    opts = {
+      parser = { comments = { '#', '//' } },
+      keymaps = {
+        -- Text objects for selecting fields
+        textobject_field_inner = { 'if', mode = { 'o', 'x' } },
+        textobject_field_outer = { 'af', mode = { 'o', 'x' } },
+        -- Excel-like navigation:
+        -- Use <Tab> and <S-Tab> to move horizontally between fields.
+        -- Use <Enter> and <S-Enter> to move vertically between rows and place the cursor at the end of the field.
+        -- Note: In terminals, you may need to enable CSI-u mode to use <S-Tab> and <S-Enter>.
+        jump_next_field_end = { '<Tab>', mode = { 'n', 'v' } },
+        jump_prev_field_end = { '<S-Tab>', mode = { 'n', 'v' } },
+        jump_next_row = { '<Enter>', mode = { 'n', 'v' } },
+        jump_prev_row = { '<S-Enter>', mode = { 'n', 'v' } },
+      },
+    },
+    cmd = { 'CsvViewEnable', 'CsvViewDisable', 'CsvViewToggle' },
+  },
+
+  --
+  --
+  --
+  --
   -- See `:help gitsigns` to understand what the configuration keys do
   { -- Adds git related signs to the gutter, as well as utilities for managing changes
     'lewis6991/gitsigns.nvim',
@@ -236,19 +297,26 @@ require('lazy').setup({
     },
   },
 
-  -- CUSTOM THEME
+  -- NYOOM CUSTOM THEME
   {
-    'EdenEast/nightfox.nvim',
-    config = function()
-      -- vim.cmd.colorscheme 'carbonfox'
-      require('nightfox').setup {
-        options = {
-          transparent = true, -- this makes background transparent
-        },
-      }
-      vim.cmd.colorscheme 'carbonfox'
-    end,
+    'nyoom-engineering/oxocarbon.nvim',
+    build = false,
   },
+
+  -- CUSTOM THEME
+  -- {
+  --   'EdenEast/nightfox.nvim',
+  --   config = function()
+  --     -- vim.cmd.colorscheme 'carbonfox'
+  --     require('nightfox').setup {
+  --       options = {
+  --         transparent = true, -- this makes background transparent
+  --         -- transparent = false,
+  --       },
+  --     }
+  --     vim.cmd.colorscheme 'carbonfox'
+  --   end,
+  -- },
 
   -- FLOATING TERMINAL PLUGIN
   {
@@ -300,6 +368,7 @@ require('lazy').setup({
         { '<leader>t', group = '[T]oggle' },
         { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
         { 'gr', group = 'LSP Actions', mode = { 'n' } },
+        { '<leader>d', group = '[D]ebug', mode = { 'n' } }, -- DAP debug group
       },
     },
   },
@@ -320,7 +389,7 @@ require('lazy').setup({
     -- your replacement picker by requiring it explicitly (e.g. 'custom.plugins.snacks')
 
     -- Note: If you customize your config for yourself,
-    -- it’s best to remove the Telescope plugin config entirely
+    -- it's best to remove the Telescope plugin config entirely
     -- instead of just disabling it here, to keep your config clean.
     enabled = true,
     event = 'VimEnter',
@@ -583,7 +652,7 @@ require('lazy').setup({
         clangd = {},
         gopls = {},
         jdtls = {},
-        -- pyright = {},
+        pyright = {},
         -- rust_analyzer = {},
         --
         -- Some languages (like typescript) have entire language plugins that can be useful:

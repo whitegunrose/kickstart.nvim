@@ -162,8 +162,8 @@ vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper win
 -- vim.keymap.set("n", "<C-S-j>", "<C-w>J", { desc = "Move window to the lower" })
 -- vim.keymap.set("n", "<C-S-k>", "<C-w>K", { desc = "Move window to the upper" })
 
--- KEYMAP SETTING FOR toggleterm.nvim FLOATING TERMINAL PLUGIN
-vim.keymap.set('n', '<leader>tt', '<cmd>ToggleTerm<CR>')
+-- Toggle the floating terminal (toggleterm.nvim)
+vim.keymap.set('n', '<leader>tt', '<cmd>ToggleTerm<CR>', { desc = '[T]oggle [T]erminal' })
 
 -- [[ Basic Autocommands ]]
 --  See `:help lua-guide-autocommands`
@@ -215,12 +215,7 @@ require('lazy').setup({
   --            })
   --        end,
   --    }
-  --
-  -- Here is a more advanced example where we pass configuration
-  -- options to `gitsigns.nvim`.
-  --
-  --
-  --
+
   -- LAZYGIT
   {
     'kdheepak/lazygit.nvim',
@@ -276,10 +271,6 @@ require('lazy').setup({
     cmd = { 'CsvViewEnable', 'CsvViewDisable', 'CsvViewToggle' },
   },
 
-  --
-  --
-  --
-  --
   -- See `:help gitsigns` to understand what the configuration keys do
   { -- Adds git related signs to the gutter, as well as utilities for managing changes
     'lewis6991/gitsigns.nvim',
@@ -296,27 +287,6 @@ require('lazy').setup({
       },
     },
   },
-
-  -- NYOOM CUSTOM THEME
-  {
-    'nyoom-engineering/oxocarbon.nvim',
-    build = false,
-  },
-
-  -- CUSTOM THEME
-  -- {
-  --   'EdenEast/nightfox.nvim',
-  --   config = function()
-  --     -- vim.cmd.colorscheme 'carbonfox'
-  --     require('nightfox').setup {
-  --       options = {
-  --         transparent = true, -- this makes background transparent
-  --         -- transparent = false,
-  --       },
-  --     }
-  --     vim.cmd.colorscheme 'carbonfox'
-  --   end,
-  -- },
 
   -- FLOATING TERMINAL PLUGIN
   {
@@ -651,8 +621,10 @@ require('lazy').setup({
       local servers = {
         clangd = {},
         gopls = {},
-        jdtls = {},
+        -- jdtls is NOT here on purpose: Java is started by nvim-jdtls instead
+        -- (see lua/custom/plugins/java.lua) so debugging works.
         pyright = {},
+        zls = {}, -- Zig. Its version must match your Zig version (see notes)
         -- rust_analyzer = {},
         --
         -- Some languages (like typescript) have entire language plugins that can be useful:
@@ -703,6 +675,8 @@ require('lazy').setup({
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
         -- You can add other tools here that you want Mason to install
+        'markdownlint', -- used by lua/kickstart/plugins/lint.lua
+        'jdtls', -- Java language server, started by nvim-jdtls (lua/custom/plugins/java.lua)
       })
 
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
@@ -848,26 +822,22 @@ require('lazy').setup({
     },
   },
 
-  { -- You can easily change to a different colorscheme.
-    -- Change the name of the colorscheme plugin below, and then
-    -- change the command in the config to whatever the name of that colorscheme is.
-    --
-    -- If you want to see what colorschemes are already installed, you can use `:Telescope colorscheme`.
-    'folke/tokyonight.nvim',
-    priority = 1000, -- Make sure to load this before all the other start plugins.
+  { -- COLORSCHEME: oxocarbon
+    -- A colorscheme plugin only *installs* the colors. Nothing changes on screen until
+    -- `vim.cmd.colorscheme '<name>'` runs, and only the LAST colorscheme call wins.
+    -- To preview other installed colorschemes, use `:Telescope colorscheme`.
+    'nyoom-engineering/oxocarbon.nvim',
+    lazy = false, -- load at startup, not on demand
+    priority = 1000, -- load before all other plugins so they pick up its colors
     config = function()
-      ---@diagnostic disable-next-line: missing-fields
-      require('tokyonight').setup {
-        styles = {
-          comments = { italic = false }, -- Disable italics in comments
-        },
-        transparent = true,
-      }
+      vim.o.background = 'dark' -- oxocarbon has a 'dark' and a 'light' variant
+      vim.cmd.colorscheme 'oxocarbon'
 
-      -- Load the colorscheme here.
-      -- Like many other themes, this one has different styles, and you could load
-      -- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
-      vim.cmd.colorscheme 'tokyonight-night'
+      -- Transparent background (oxocarbon has no setup() option for this).
+      -- Delete these three lines if you want oxocarbon's solid background.
+      vim.api.nvim_set_hl(0, 'Normal', { bg = 'none' })
+      vim.api.nvim_set_hl(0, 'NormalFloat', { bg = 'none' })
+      vim.api.nvim_set_hl(0, 'NormalNC', { bg = 'none' })
     end,
   },
 
@@ -926,8 +896,15 @@ require('lazy').setup({
     -- [[ Configure Treesitter ]] See `:help nvim-treesitter-intro`
     config = function()
       -- ensure basic parser are installed
-      local parsers = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
-      -- require('nvim-treesitter').install(parsers)
+      local parsers = {
+        'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc',
+        'go', 'gomod', 'gosum', 'cpp', 'zig', 'java', 'python',
+      }
+
+      -- Installing parsers needs the `tree-sitter` CLI (`brew install tree-sitter-cli`) and a C compiler.
+      -- Without the CLI we skip installing instead of throwing errors on every startup.
+      local can_install = vim.fn.executable 'tree-sitter' == 1
+      if can_install then require('nvim-treesitter').install(parsers) end
 
       ---@param buf integer
       ---@param language string
@@ -947,7 +924,7 @@ require('lazy').setup({
         local has_indent_query = vim.treesitter.query.get(language, 'indents') ~= nil
 
         -- enables treesitter based indentation
-        if has_indent_query then vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" end
+        if has_indent_query then vim.bo[buf].indentexpr ="v:lua.require'nvim-treesitter'.indentexpr()" end
       end
 
       local available_parsers = require('nvim-treesitter').get_available()
@@ -963,10 +940,9 @@ require('lazy').setup({
           if vim.tbl_contains(installed_parsers, language) then
             -- enable the parser if it is installed
             treesitter_try_attach(buf, language)
-          elseif vim.tbl_contains(available_parsers, language) then
+          elseif can_install and vim.tbl_contains(available_parsers, language) then
             -- if a parser is available in `nvim-treesitter` auto install it, and enable it after the installation is done
-            -- require('nvim-treesitter').install(language):await(function() treesitter_try_attach(buf, language) end)
-            return
+            require('nvim-treesitter').install(language):await(function() treesitter_try_attach(buf, language) end)
           else
             -- try to enable treesitter features in case the parser exists but is not available from `nvim-treesitter`
             treesitter_try_attach(buf, language)
@@ -996,7 +972,7 @@ require('lazy').setup({
   --    This is the easiest way to modularize your config.
   --
   --  Uncomment the following line and add your plugins to `lua/custom/plugins/*.lua` to get going.
-  -- { import = 'custom.plugins' },
+  { import = 'custom.plugins' },
   --
   -- For additional information with loading, sourcing and examples see `:help lazy.nvim-🔌-plugin-spec`
   -- Or use telescope!

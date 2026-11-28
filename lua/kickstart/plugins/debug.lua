@@ -68,7 +68,7 @@ return {
       ensure_installed = {
         'delve', -- Go debugger
         'codelldb', -- ARM64 / C / C++ debugger via lldb (auto-installed by Mason)
-        'java-debug-adapter', -- Java debugger and works alongside jdtls
+        'java-debug-adapter', -- Java debugger, loaded into jdtls by lua/custom/plugins/java.lua
       },
     }
 
@@ -94,6 +94,19 @@ return {
         program = function() return vim.fn.input('Path to executable: ', vim.fn.getcwd() .. '/', 'file') end,
         cwd = '${workspaceFolder}',
         stopOnEntry = true,
+      },
+    }
+
+    -- Zig debug configuration (Zig binaries debug fine with lldb).
+    -- Run `zig build` first; the binary lands in zig-out/bin/.
+    dap.configurations.zig = {
+      {
+        name = 'Debug Zig program',
+        type = 'lldb',
+        request = 'launch',
+        program = function() return vim.fn.input('Path to executable: ', vim.fn.getcwd() .. '/zig-out/bin/', 'file') end,
+        cwd = '${workspaceFolder}',
+        stopOnEntry = false,
       },
     }
 

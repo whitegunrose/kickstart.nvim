@@ -14,10 +14,14 @@ return {
   lazy = false,
   keys = {
     { '\\', ':Neotree reveal<CR>', desc = 'NeoTree reveal', silent = true },
+    { '<leader>nt', '<cmd>Neotree toggle reveal<CR>', desc = '[N]eo-[T]ree toggle', silent = true },
   },
   ---@module 'neo-tree'
   ---@type neotree.Config
   opts = {
+    window = {
+      position = 'right',
+    },
     filesystem = {
       window = {
         mappings = {

@@ -339,6 +339,11 @@ require('lazy').setup({
         { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
         { 'gr', group = 'LSP Actions', mode = { 'n' } },
         { '<leader>d', group = '[D]ebug', mode = { 'n' } }, -- DAP debug group
+        { '<leader>g', group = '[G]it', mode = { 'n' } },
+        { '<leader>x', group = 'Trouble lists', mode = { 'n' } },
+        { '<leader>c', group = 'Tabs ([c]lose / [c]hoose)', mode = { 'n' } },
+        { '<leader>n', group = '[N]eo-tree', mode = { 'n' } },
+        { 'gs', group = '[S]urround', mode = { 'n', 'x' } },
       },
     },
   },
@@ -845,6 +850,12 @@ require('lazy').setup({
       vim.api.nvim_set_hl(0, 'Normal', { bg = 'none' })
       vim.api.nvim_set_hl(0, 'NormalFloat', { bg = 'none' })
       vim.api.nvim_set_hl(0, 'NormalNC', { bg = 'none' })
+
+      -- Comment brightness. oxocarbon's default is #5c5c5c, which is hard to read over the
+      -- see-through background. Higher = brighter: #6f6f6f (subtle) .. #8d8d8d .. #a8a8a8 (bright).
+      -- Delete these lines to go back to oxocarbon's original.
+      local comment_color = '#8d8d8d'
+      vim.api.nvim_set_hl(0, 'Comment', { fg = comment_color, italic = true })
     end,
   },
 
@@ -872,10 +883,21 @@ require('lazy').setup({
 
       -- Add/delete/replace surroundings (brackets, quotes, etc.)
       --
-      -- - saiw) - [S]urround [A]dd [I]nner [W]ord [)]Paren
-      -- - sd'   - [S]urround [D]elete [']quotes
-      -- - sr)'  - [S]urround [R]eplace [)] [']
-      require('mini.surround').setup()
+      -- - gsaiw) - [S]urround [A]dd [I]nner [W]ord [)]Paren
+      -- - gsd'   - [S]urround [D]elete [']quotes
+      -- - gsr)'  - [S]urround [R]eplace [)] [']
+      -- NOTE: prefixed with `g` because `s` is used by flash.nvim (lua/custom/plugins/editor.lua)
+      require('mini.surround').setup {
+        mappings = {
+          add = 'gsa',
+          delete = 'gsd',
+          find = 'gsf',
+          find_left = 'gsF',
+          highlight = 'gsh',
+          replace = 'gsr',
+          update_n_lines = 'gsn',
+        },
+      }
 
       -- Simple and easy statusline.
       --  You could remove this setup call if you don't like it,
@@ -969,10 +991,10 @@ require('lazy').setup({
   --  Uncomment any of the lines below to enable them (you will need to restart nvim).
   --
   require 'kickstart.plugins.debug',
-  -- require 'kickstart.plugins.indent_line',
+  require 'kickstart.plugins.indent_line',
   require 'kickstart.plugins.lint',
-  -- require 'kickstart.plugins.autopairs',
-  -- require 'kickstart.plugins.neo-tree',
+  require 'kickstart.plugins.autopairs',
+  require 'kickstart.plugins.neo-tree',
   -- require 'kickstart.plugins.gitsigns', -- adds gitsigns recommended keymaps
 
   -- NOTE: The import below can automatically add your own plugins, configuration, etc from `lua/custom/plugins/*.lua`
